@@ -204,7 +204,7 @@ class MyEcobee(object):
 		assert thermostat_summary_response.status.code == 0, 'Failure while executing request_thermostats:\n{0}'.format(
 			thermostat_summary_response.pretty_format())
 
-	def sensors(self):
+	def sensors(self) -> dict | None:
 		# Only set the include options you need to True. I've set most of them to True for illustrative purposes only.
 		selection = pyecobee.Selection(
 			selection_type=pyecobee.SelectionType.REGISTERED.value,
@@ -220,8 +220,14 @@ class MyEcobee(object):
 
 		sensordict = {}
 		for sensor in thermostat_obj.remote_sensors:
+			rawtemp = None
+			temp = None
+			occupancy = None
 			humid = None
 			for capability in sensor.capability:
+				# Ecobee uses "unknown" when a capability has no available reading.
+				if capability.value == 'unknown':
+					continue
 				if capability.type == 'temperature':
 					rawtemp = int(capability.value)
 					temp = float(rawtemp)/10.

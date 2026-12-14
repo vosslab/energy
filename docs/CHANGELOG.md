@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-14
+
+### Fixes and Maintenance
+
+- Treat Ecobee sensor capability values of `unknown` as unavailable readings instead of
+  converting them to integers and failing dashboard generation. Initialize each sensor's
+  temperature, humidity, and occupancy independently so missing readings cannot reuse values
+  from another sensor. The dashboard excludes unavailable readings from its averages.
+
+### Developer Tests and Notes
+
+- Add an offline regression using real Pyecobee sensor objects to cover available, unknown,
+  and omitted readings. Reproduce the reported integer-conversion failure before the fix.
+- Verify all six Ecobee tests and focused pyflakes checks on Debian Python 3.11.2. Confirm
+  the running dashboard loop resumes writing fresh `ecobee.json` with eight reporting sensors
+  and one unavailable sensor, without restarting the tmux session.
+
 ## 2026-11-17
 
 ### Fixes and Maintenance
