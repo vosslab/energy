@@ -23,9 +23,3 @@ def test_get_median_comed_rate(monkeypatch):
 	expected_std = numpy.std(numpy.array(prices, dtype=numpy.float64))
 	assert median == expected_median
 	assert std == expected_std
-
-
-#============================================
-def test_get_url(monkeypatch):
-	comlib = _new_comedlib(monkeypatch)
-	assert comlib.getUrl().startswith("https://")

@@ -7,3 +7,5 @@ may inform [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md) once it is settled, and an
 origin belongs there too. Rules: [REPO_STYLE.md](REPO_STYLE.md).
 [PROPAGATED HEADER - ENTRIES BELOW ARE YOURS]
 <!-- VENDORED HEADER: END -->
+
+- Keep only the tests we need.

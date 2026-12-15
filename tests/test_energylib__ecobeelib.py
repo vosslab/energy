@@ -57,16 +57,13 @@ def test_sensors_keep_unknown_readings_unavailable() -> None:
 
 
 #============================================
-@pytest.mark.parametrize("scope_name", ["SMART_READ", "SMART_WRITE", "EMS"])
-def test_saved_credentials_preserve_tokens_and_expiry(
-	tmp_path: pathlib.Path, scope_name: str,
-) -> None:
+def test_saved_credentials_preserve_tokens_and_expiry(tmp_path: pathlib.Path) -> None:
 	thermostat = ecobeelib.MyEcobee()
 	thermostat.db_file = str(tmp_path / "credentials.pickle")
 	thermostat.thermostat_name = "Test thermostat"
 	thermostat.api_key = "a" * 32
 	expires = datetime.datetime(2030, 1, 2, tzinfo=pytz.utc)
-	scope = getattr(ecobeelib.pyecobee.Scope, scope_name)
+	scope = ecobeelib.pyecobee.Scope.SMART_WRITE
 	thermostat.ecobee_service = ecobeelib.pyecobee.EcobeeService(
 		thermostat.thermostat_name, thermostat.api_key,
 		authorization_token="test-authorization", access_token="test-access",

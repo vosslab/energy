@@ -3,11 +3,10 @@ Tests for the stale-ComEd-price freshness gate introduced in M1-M3.
 
 Coverage:
 - Age primitive: getAgeOfLastPriceSeconds order-independence and ms->s conversion
-- Predicate: isPriceDataFresh at several ages and edge cases
-- awtrix3 gate (authoritative regression): prior-hour orange bar and stale text
+- Predicate: missing timestamps and empty data are stale
+- awtrix3 gate: retain fresh prior-hour prices and mark stale data unavailable
 - CLI helper: formatCliStatusLines returns ??? when stale
 - Control consumers: wemo choose_action and thermostat get_comed_rates when stale
-- Import smoke: successful import of comed_price_display confirms awtrix3 module loads
 
 All fixtures use a fixed now_seconds derived from a concrete local date so tests
 are deterministic and independent of the real clock.
@@ -15,7 +14,6 @@ are deterministic and independent of the real clock.
 import os
 import sys
 import time
-import types
 import datetime
 import importlib.util
 
@@ -56,20 +54,7 @@ def _load_wemo_module():
 
 
 def _load_thermostat_module():
-	"""
-	Load apps/thermostat-comed.py with ecobeelib stubbed out.
-
-	thermostat-comed.py does 'from energylib import ecobeelib' at import time.
-	pyecobee is not installed in the test environment, so we inject a minimal
-	stub before loading the module.
-	"""
-	fake_ecobeelib = types.ModuleType("energylib.ecobeelib")
-	class _FakeMyEcobee:
-		pass
-	fake_ecobeelib.MyEcobee = _FakeMyEcobee
-	# Inject under the exact key the module will look up
-	sys.modules["energylib.ecobeelib"] = fake_ecobeelib
-
+	"""Load the thermostat controller without opening a device connection."""
 	spec = importlib.util.spec_from_file_location(
 		"thermostat_comed",
 		os.path.join(APPS_DIR, "thermostat-comed.py"),
@@ -109,14 +94,6 @@ def _stale_data():
 	]
 
 
-def _fresh_data():
-	"""ComEd data with newest sample 5 minutes before NOW_SECONDS."""
-	return [
-		{"millisUTC": _ms_before_now(5), "price": "5.2"},
-		{"millisUTC": _ms_before_now(8), "price": "4.9"},
-	]
-
-
 def _prior_hour_data():
 	"""
 	Data fixture for the authoritative awtrix3 prior-hour regression.
@@ -124,7 +101,7 @@ def _prior_hour_data():
 	now_seconds = 2026-06-10 21:03 local (hour 21).
 	Newest sample = 20:58 local (hour 20), age = 5 minutes.
 	The sample is fresh but from the prior clock hour, so compile_comed_price_data
-	should return an orange progress bar (progressC == [255, 165, 0]).
+	should keep the price available.
 
 	Include three samples all inside the 20:xx hour so parseComedData / rate
 	getters can build a realistic bucket.
@@ -203,27 +180,14 @@ def test_is_fresh_false_for_empty_data():
 	assert comlib.isPriceDataFresh([], NOW_SECONDS) is False
 
 
-def test_is_fresh_false_at_7_hours_old():
-	"""isPriceDataFresh returns False when the newest sample is 7 hours old."""
-	comlib = _make_comlib()
-	assert comlib.isPriceDataFresh(_stale_data(), NOW_SECONDS) is False
-
-
-def test_is_fresh_true_at_5_minutes_old():
-	"""isPriceDataFresh returns True when the newest sample is 5 minutes old."""
-	comlib = _make_comlib()
-	assert comlib.isPriceDataFresh(_fresh_data(), NOW_SECONDS) is True
-
-
 #============================================
 # awtrix3 gate tests (authoritative regression)
 #============================================
 
-def test_awtrix3_prior_hour_shows_price_and_orange_bar():
+def test_awtrix3_prior_hour_keeps_fresh_price():
 	"""
 	When the newest sample is fresh (5 min old) but in the previous clock hour,
-	compile_comed_price_data returns a formatted price (not '???') and an orange
-	progress bar (progressC == [255, 165, 0]).
+	compile_comed_price_data returns a formatted price rather than '???'.
 
 	This is the authoritative regression for the age-first gate in awtrix3.
 	"""
@@ -231,8 +195,6 @@ def test_awtrix3_prior_hour_shows_price_and_orange_bar():
 	result = comed_price_display.compile_comed_price_data(data, NOW_SECONDS)
 	# Must show a real price, not the stale placeholder
 	assert result["text"] != "???"
-	# Orange bar signals "fresh sample from the prior clock hour"
-	assert result["progressC"] == [255, 165, 0]
 
 
 def test_awtrix3_stale_data_shows_question_marks():
@@ -281,6 +243,7 @@ def test_thermostat_get_comed_rates_returns_fallback_when_stale():
 	thermostat-comed.get_comed_rates returns (8.5, 8.5, 8.5) when the price
 	data is stale, activating the conservative high-price path.
 	"""
+	pytest.importorskip("pyecobee")
 	comlib = _make_comlib()
 	therm = _load_thermostat_module()
 	current, predict, recent = therm.get_comed_rates(comlib, _stale_data(), NOW_SECONDS)

@@ -9,13 +9,31 @@
   temperature, humidity, and occupancy independently so missing readings cannot reuse values
   from another sensor. The dashboard excludes unavailable readings from its averages.
 
+### Removals and Deprecations
+
+- Prune repository-owned tests that pin presentation details, generic helper examples, a module
+  docstring, an HTTPS prefix, and duplicate freshness outcomes. Remove six skip-only placeholder
+  modules and an unreferenced Pyright test configuration. Leave propagated checks and support
+  unchanged.
+- Remove the HTML test module's global Ecobee replacement and the freshness tests' persistent
+  `sys.modules` stub. Retain distinct stale-data display/control behavior, WeMo discovery/recovery,
+  price statistics, unavailable Ecobee readings, credential persistence, and pickle security checks.
+- Reduce credential scope round trips to the application's representative `SMART_WRITE` scope
+  and stop pinning the AWTRIX progress-bar RGB value. Scope-specific variant and exact presentation
+  coverage are intentionally dropped.
+
 ### Developer Tests and Notes
 
 - Add an offline regression using real Pyecobee sensor objects to cover available, unknown,
   and omitted readings. Reproduce the reported integer-conversion failure before the fix.
-- Verify all six Ecobee tests and focused pyflakes checks on Debian Python 3.11.2. Confirm
+- Before pruning, verify all six Ecobee tests and focused pyflakes checks on Debian Python 3.11.2. Confirm
   the running dashboard loop resumes writing fresh `ecobee.json` with eight reporting sensors
   and one unavailable sensor, without restarting the tmux session.
+- Record the repository-owned baseline as 40 passing cases and six skipped modules. Propagated
+  hygiene tests are outside the pruning inventory.
+- After pruning, retain 18 passing cases across four repository-owned modules. Verify focused
+  pyflakes checks, full-suite collection (1,162 cases), no references to removed test files, and
+  an unchanged production-file checksum. The propagated checks are collected but not rerun.
 
 ## 2026-11-17
 
